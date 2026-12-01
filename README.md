@@ -74,7 +74,7 @@ reference values are included in [the comparison script](compare_published.py).
 The last study runs all nine `(b,R)` pairs with `b ∈ {4,8,16,32}`, `R ∈ {2,4,8}`,
 and `R<b`. The suite reuses one AR run per workload and the overlapping `(8,4)`
 runs, for 84 course simulations before the 16 published-data comparisons.
-The full run can take several minutes. Add `--jobs 6` to the full command to price the
+The full run is CPU-intensive and can take tens of minutes. Add `--jobs 6` to the full command to price the
 schedule sweep with six worker processes. Use `--fixed-only` for the six required pairs or
 `--schedule-only` for the schedule sweep by itself.
 
@@ -113,6 +113,11 @@ comparisons, run `python -X utf8 compare_published.py`. It writes a timestamped 
 
 Run `python -X utf8 -m pytest -q` for the optional unit tests. Use
 `.\.venv\Scripts\python.exe` in place of `python` if you followed the Windows setup.
+
+The Windows instructions were verified from a fresh public clone with Python 3.12.10.
+With `--jobs 6`, the run reproduced the archived numbers for all 84 course simulations
+and 16 published comparisons and regenerated all five figures. The unit suite passed
+47 tests and skipped two that require the optional AstraSim trace backend.
 
 To check stock AR against its frozen reference, run `python -X utf8 baselines/check_project3_ar.py`.
 The checker covers six fixed AR workloads and the original AR smoke case.

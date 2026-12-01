@@ -335,4 +335,4 @@ The nominal footprint matches within 2.0% under this unit convention. If the aut
 
 ## Remaining work
 
-The reproducible comparisons cover the published-data requirement. A controlled absolute latency measurement for the native eight-token diffusion schedule with matching cache behavior remains open. Fresh-fork reproduction and submission remain open. [Project checklist](PROJECT_PLAN.md#5-reproduce-and-package-the-submission)
+The reproducible comparisons cover the published-data requirement. A controlled absolute latency measurement for the native eight-token diffusion schedule with matching cache behavior remains open. The README procedure reproduced the archived results from a fresh public fork clone. [Project checklist](PROJECT_PLAN.md#5-reproduce-and-package-the-submission)

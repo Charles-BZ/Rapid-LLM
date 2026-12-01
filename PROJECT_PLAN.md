@@ -1,6 +1,6 @@
 # Project 3 implementation plan
 
-The block-diffusion model, seven-case AR regression, six-pair fixed evaluation, and supplementary A100 studies are implemented. The one-shot runner regenerates the batch, prompt-length, and schedule sweeps and the 16 published-data comparisons. A controlled native eight-token diffusion timing benchmark, presentation, and submission checks remain open. [Reproduction runner](reproduce.py) · [Project report](project_report.md)
+The block-diffusion model, seven-case AR regression, six-pair fixed evaluation, and supplementary A100 studies are implemented. The one-shot runner regenerates the batch, prompt-length, and schedule sweeps and the 16 published-data comparisons. A fresh clone of the public submission fork reproduced the archived results. [Reproduction runner](reproduce.py) · [Project report](project_report.md)
 
 ## Audit of the original course checkout
 
@@ -140,8 +140,8 @@ Use the same isolated run-directory setup as the AR smoke test. Set the model ar
 - [x] Include the schedule sweep and its two figures in the one-shot entry point. Provide `--schedule-only` to rerun that study independently.
 - [x] Add the published-data results to the reproducible presentation outputs. The full runner now includes the validation figure, numeric tables, per-case inputs and timing records.
 - [ ] Prepare the class presentation from the project report, the fixed comparison, the supplementary case study, and the validation evidence.
-- [ ] Verify the completed submission from a fresh fork clone using the README setup, one-shot script, and regression checks.
-- [ ] Confirm the submission fork opens and clones without credentials so course staff can access it.
+- [x] Verify the completed submission from a fresh fork clone using the README setup, one-shot script, and regression checks.
+- [x] Confirm the submission fork opens and clones without credentials so course staff can access it.
 - [ ] Submit the fork link through the course submission channel.
 
 ## Questions to carry forward
@@ -166,3 +166,4 @@ Use the same isolated run-directory setup as the AR smoke test. Set the model ar
 - **2026-11-30** — Added the block size and refinement sweep to the one-shot runner and ran `python -X utf8 -B reproduce.py --schedule-only --jobs 6` with Python 3.12.10. Completed 63 diffusion simulations and seven shared AR controls at prompt 512 and output 128. All fit. AR caught up within the tested range for seven schedules. `(8,2)` and `(16,2)` stayed ahead through batch 64. Checked exact calls, GEMM FLOPs, diffusion KV traffic and occupancy, throughput, capacity, and crossover classifications. The overlapping records matched the previous archive. A check of the full runner with archived inputs verified deduplication and regenerated all four figures. The AR checker matched all seven baselines, and isolated pytest passed 46 tests with two AstraSim ET conversion skips. The crossovers are sampled brackets for one prompt length, and output quality across refinement budgets remains open. [Schedule report](project_report.md#block-size-and-refinement-count) · [Archived tables and plots](docs/case_studies/schedule/summary.md)
 - **2026-11-30** — Reran `python -X utf8 -B reproduce.py --fixed-only` after the schedule study was added. All six paired result records matched the previous archive exactly.
 - **2026-11-30** — Reconciled the schedule sweep with published-comparisons commit `b3a4193` in an isolated preview. The full command now runs both studies. Checked the full command and both restricted modes with archived records. Ran `python -X utf8 -B compare_published.py --output-dir output/merge-published` and matched all 16 numeric records and the table text to the GitHub snapshot. Isolated pytest passed 47 tests with two AstraSim ET conversion skips, and all seven frozen AR workloads matched exactly.
+- **2026-11-30** — Cloned the default branch of the public submission fork without credentials. Followed the Windows README setup with Python 3.12.10 and ran `python -X utf8 reproduce.py --jobs 6`. Run `20261201T024339527067Z` matched all 84 course and 16 published comparison numeric records and regenerated all five figures. Pytest passed 47 tests with two AstraSim-dependent skips, and all seven frozen AR cases matched exactly.
