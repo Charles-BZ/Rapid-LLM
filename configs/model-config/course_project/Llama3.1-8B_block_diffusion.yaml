@@ -1,0 +1,35 @@
+# Project 3. Same model shape as Llama3.1-8B_inf.yaml.
+# Fixed evaluation defaults here are batch 1, prompt 512, output 128.
+
+model_param:
+  mode: "LLM"
+  run_type: "inference"
+  model_type: "llama"
+  tied_embeddings: false
+  global_batch_size: 1
+  gradient_accumulation_steps: 1
+  seq_len: 640
+  decode_len: 128
+  hidden_dim: 4096
+  num_layers: 32
+  vocab_size: 128256
+  intermediate_size: 14336
+  attention:
+    attention_type: "gqa"
+    num_heads: 32
+    kv_heads: 8
+    use_flashattention: true
+    attention_tile_size: 128
+  moe:
+    num_experts: 1
+    top_k: 1
+    moe_intermediate_size: 14336
+    n_shared_experts: 0
+    moe_layer_freq: 1
+    first_k_dense_replace: 32
+
+project_param:
+  block_diffusion:
+    block_size: 8
+    refine_rounds: 4
+    separate_commit_pass: true

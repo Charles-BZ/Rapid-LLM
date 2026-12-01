@@ -1,0 +1,302 @@
+{
+  "provenance": {
+    "source_commit": "ce9bfe7dacbc9cfda8a8338afc9d994b16d40c9c",
+    "python": "3.12.10",
+    "platform": "Windows",
+    "packages": {
+      "graphviz": "0.21",
+      "numpy": "2.3.3",
+      "pandas": "2.3.1",
+      "pyyaml": "6.0.2"
+    }
+  },
+  "input_text_sha256": {
+    "configs/model-config/course_project/Llama3.1-8B_inf.yaml": "5a4133cac31829d442d25b2756bf01ba87fa6e4c3c6f1f4139c716aadea81e34",
+    "configs/hardware-config/course_project/a100_80GB_1gpu.yaml": "8b5897f189a14cc24930e9b16ffd49400fa45c5f066cb25e8a9a0c2c7eabd008"
+  },
+  "cases": {
+    "b1-s1024-o1024": {
+      "batch": 1,
+      "prompt_tokens": 1024,
+      "output_tokens": 1024,
+      "prefill_calls": 1,
+      "decode_calls": 1024,
+      "model_param_overrides": {},
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 0.06605162484763877,
+        "decode_time": 12.46181894483121,
+        "total_inference_time": 12.527870569678848,
+        "time_to_first_token": 0.07818750723738271,
+        "kv_cache_prefill_store_bytes": 134217728.0,
+        "kv_cache_decode_store_bytes": 134217728.0,
+        "kv_cache_decode_fetch_bytes": 206158430208.0,
+        "decode_tokens_per_s": {
+          "start": 82.40027118630461,
+          "midpoint": 82.17054278690696,
+          "end": 81.94253672723535,
+          "midpoint_step": 512,
+          "overall": 82.17099000822225
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 15.32666015625,
+        "final_decode_peak": 15.20727014541626,
+        "maximum_peak": 15.32666015625,
+        "capacity": 80.0,
+        "headroom": 64.67333984375
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "0d6b4059250627f5d566aaa1b98e954c25bb6d924f6d01d08ce8174328425ff0",
+        "memory-summary/memory_capacity_comparison.txt": "95bb3c4367b99adcb167dbc8e870c233e787a9dd4ee2c25b761a3294d14e1975"
+      }
+    },
+    "b1-s512-o128": {
+      "batch": 1,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "prefill_calls": 1,
+      "decode_calls": 128,
+      "model_param_overrides": {
+        "global_batch_size": 1,
+        "seq_len": 640,
+        "decode_len": 128
+      },
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 0.03657876760841139,
+        "decode_time": 1.549584459029423,
+        "total_inference_time": 1.5861632266378343,
+        "time_to_first_token": 0.048680721089545076,
+        "kv_cache_prefill_store_bytes": 67108864.0,
+        "kv_cache_decode_store_bytes": 16777216.0,
+        "kv_cache_decode_fetch_bytes": 9663676416.0,
+        "decode_tokens_per_s": {
+          "start": 82.63128771391725,
+          "midpoint": 82.60233983327586,
+          "end": 82.57386406593297,
+          "midpoint_step": 64,
+          "overall": 82.60279022169102
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 15.141845703125,
+        "final_decode_peak": 15.03539514541626,
+        "maximum_peak": 15.141845703125,
+        "capacity": 80.0,
+        "headroom": 64.858154296875
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "79b85d1e090c5bb760c471082678eeb9c79c7d04097610055c54df0c50f47872",
+        "memory-summary/memory_capacity_comparison.txt": "a21a3b95920dcefe2f90e94b94b789f1d1dc0ad091a134f5c5a6a938e33f9005"
+      }
+    },
+    "b1-s512-o256": {
+      "batch": 1,
+      "prompt_tokens": 512,
+      "output_tokens": 256,
+      "prefill_calls": 1,
+      "decode_calls": 256,
+      "model_param_overrides": {
+        "global_batch_size": 1,
+        "seq_len": 768,
+        "decode_len": 256
+      },
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 0.03657876760841139,
+        "decode_time": 3.100254610000674,
+        "total_inference_time": 3.1368333776090855,
+        "time_to_first_token": 0.048680721089545076,
+        "kv_cache_prefill_store_bytes": 67108864.0,
+        "kv_cache_decode_store_bytes": 33554432.0,
+        "kv_cache_decode_fetch_bytes": 21474836480.0,
+        "decode_tokens_per_s": {
+          "start": 82.63128771391725,
+          "midpoint": 82.57341222791648,
+          "end": 82.5160689636363,
+          "midpoint_step": 128,
+          "overall": 82.573863183432
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 15.141845703125,
+        "final_decode_peak": 15.05102014541626,
+        "maximum_peak": 15.141845703125,
+        "capacity": 80.0,
+        "headroom": 64.858154296875
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "61951aa5cf1343f16ea0e2f402876a09d3d7254cb55373535641bb6b8296ad83",
+        "memory-summary/memory_capacity_comparison.txt": "7d12d2fcff8664d56a8f5070ca16bd2c3b79ae00926f4c976c94fce26fa18f31"
+      }
+    },
+    "b16-s512-o128": {
+      "batch": 16,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "prefill_calls": 1,
+      "decode_calls": 128,
+      "model_param_overrides": {
+        "global_batch_size": 16,
+        "seq_len": 640,
+        "decode_len": 128
+      },
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 0.46060583578441444,
+        "decode_time": 1.730596202659731,
+        "total_inference_time": 2.1912020384441453,
+        "time_to_first_token": 0.47405931693715464,
+        "kv_cache_prefill_store_bytes": 1073741824.0,
+        "kv_cache_decode_store_bytes": 268435456.0,
+        "kv_cache_decode_fetch_bytes": 154618822656.0,
+        "decode_tokens_per_s": {
+          "start": 74.33020410455774,
+          "midpoint": 73.95717260114687,
+          "end": 73.59360861243316,
+          "midpoint_step": 64,
+          "overall": 73.96294976452533
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 17.9140625,
+        "final_decode_peak": 16.210853576660156,
+        "maximum_peak": 17.9140625,
+        "capacity": 80.0,
+        "headroom": 62.0859375
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "283c4e3458d449e9c2505a11b5bea0eee8ecb5462b05868e4a039a61d7b62405",
+        "memory-summary/memory_capacity_comparison.txt": "792bf9c75099615f2c782d36ce110609bf8a6a5c11fd5ddb874ac9c282117fd6"
+      }
+    },
+    "b16-s512-o256": {
+      "batch": 16,
+      "prompt_tokens": 512,
+      "output_tokens": 256,
+      "prefill_calls": 1,
+      "decode_calls": 256,
+      "model_param_overrides": {
+        "global_batch_size": 16,
+        "seq_len": 768,
+        "decode_len": 256
+      },
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 0.46060583578441444,
+        "decode_time": 3.4785634763887243,
+        "total_inference_time": 3.9391693121731386,
+        "time_to_first_token": 0.47405931693715464,
+        "kv_cache_prefill_store_bytes": 1073741824.0,
+        "kv_cache_decode_store_bytes": 536870912.0,
+        "kv_cache_decode_fetch_bytes": 343597383680.0,
+        "decode_tokens_per_s": {
+          "start": 74.33020410455774,
+          "midpoint": 73.58786657231292,
+          "end": 72.86583894693337,
+          "midpoint_step": 128,
+          "overall": 73.59359739663763
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 17.9140625,
+        "final_decode_peak": 16.460853576660156,
+        "maximum_peak": 17.9140625,
+        "capacity": 80.0,
+        "headroom": 62.0859375
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "8062d2114a06ee637e102ebd51ccc354d96bad7466c05a817a0bb9fbd10b98f4",
+        "memory-summary/memory_capacity_comparison.txt": "a76722e4184f23e7e590b99b26bd3e55ef916b9835a93353543f3fb09182ba01"
+      }
+    },
+    "b64-s512-o128": {
+      "batch": 64,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "prefill_calls": 1,
+      "decode_calls": 128,
+      "model_param_overrides": {
+        "global_batch_size": 64,
+        "seq_len": 640,
+        "decode_len": 128
+      },
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 1.8208377053001876,
+        "decode_time": 2.309833782276718,
+        "total_inference_time": 4.1306714875769055,
+        "time_to_first_token": 1.8386160750020686,
+        "kv_cache_prefill_store_bytes": 4294967296.0,
+        "kv_cache_decode_store_bytes": 1073741824.0,
+        "kv_cache_decode_fetch_bytes": 618475290624.0,
+        "decode_tokens_per_s": {
+          "start": 56.24812717749896,
+          "midpoint": 55.40227294582269,
+          "end": 54.59411936804287,
+          "midpoint_step": 64,
+          "overall": 55.41524285519589
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 26.78515625,
+        "final_decode_peak": 19.972320556640625,
+        "maximum_peak": 26.78515625,
+        "capacity": 80.0,
+        "headroom": 53.21484375
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "6cddcf0ff9d4e5e9a1c07e01718a6138ddbf84ff42aba603087293678480ed31",
+        "memory-summary/memory_capacity_comparison.txt": "82148e9662d31dc502c6d0c96214d12edfe331f0cee9031e3df9b28522de738a"
+      }
+    },
+    "b64-s512-o256": {
+      "batch": 64,
+      "prompt_tokens": 512,
+      "output_tokens": 256,
+      "prefill_calls": 1,
+      "decode_calls": 256,
+      "model_param_overrides": {
+        "global_batch_size": 64,
+        "seq_len": 768,
+        "decode_len": 256
+      },
+      "backend": "analytical",
+      "sample_every": -1,
+      "inference_metrics": {
+        "prefill_time": 1.8208377053001876,
+        "decode_time": 4.689151848830485,
+        "total_inference_time": 6.509989554130673,
+        "time_to_first_token": 1.8386160750020686,
+        "kv_cache_prefill_store_bytes": 4294967296.0,
+        "kv_cache_decode_store_bytes": 2147483648.0,
+        "kv_cache_decode_fetch_bytes": 1374389534720.0,
+        "decode_tokens_per_s": {
+          "start": 56.24812717749896,
+          "midpoint": 54.58148157939369,
+          "end": 53.02268076011882,
+          "midpoint_step": 128,
+          "overall": 54.59409467915794
+        }
+      },
+      "memory_gib_per_gpu": {
+        "prefill_peak": 26.78515625,
+        "final_decode_peak": 20.972320556640625,
+        "maximum_peak": 26.78515625,
+        "capacity": 80.0,
+        "headroom": 53.21484375
+      },
+      "report_text_sha256": {
+        "LLM_inference_results.txt": "17d504a492ce4dd2f448fb5f2c097111e98ec99a5caf0bd0c5a38b98914a63a1",
+        "memory-summary/memory_capacity_comparison.txt": "646e97ceb32de452a5744cff9634e767961a27b568b66331a5e4d293070aea2f"
+      }
+    }
+  }
+}

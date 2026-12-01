@@ -19,10 +19,10 @@ Four small hooks are in the code. Each is off by default and changes no number u
   ```
   It is read as written (no unit conversion) and is available on the timing object as
   `self.project_param`, a dict (`{}` when absent). See `_read_project_param` in config.py.
-- **H2 `query_tokens`** (Projects 3 and 4): new tokens per decode call. It is passed from
-  `build_decode_graph` down the decode path to `autoregressive_decoder_gemm`, and appears at the
-  decode-memory call in `calc_time`. The shapes still use a literal 1, so any other value raises
-  `NotImplementedError`. Deciding what changes when it is not 1 is your job.
+- **H2 `query_tokens`** (Projects 3 and 4). The number of active positions per decode call
+  flows from `build_decode_graph` to `autoregressive_decoder_gemm` and into the decode-memory
+  estimate. Stock AR uses one position. Project 3 uses wider calls on the single-GPU analytical
+  path for dense MHA or GQA.
 - **H3 `kv_cache_bytes_by_layer`** (Project 2). If `build_memory_data` adds this list (one entry
   per layer), the memory replay in simulate_train_graph.py sums it over the layers each GPU holds
   instead of using `kv_cache_bytes_per_layer` times the layer count.
@@ -75,15 +75,17 @@ and compare with dense attention: time per token, prefill time, peak memory and 
 
 ### Project 3: block diffusion (Llama-3.1-8B)
 
-A block-diffusion model produces its output in blocks of b tokens, refining each block over R
-rounds, and every call works on all b positions of the block at once. Model this and compare with
-normal decode: total time, number of model calls and peak memory.
+This checkout models output in blocks of `b` tokens. In the fixed evaluation, each block runs
+`R` refinement calls and one KV-save call before it joins the prefix. A final short block uses
+its actual width.
 
-- H2 `query_tokens`, from `build_decode_graph` down to `autoregressive_decoder_gemm` (llm_util.py),
-  and `output_seq_len` in `_build_decode_transformer_results`.
-- The decode loop: `build_decode_graph`, `_generate_sample_points` and `_integrate_decode_samples`
-  (simulate_inference_graph.py).
-- `project_param` (H1) may be useful.
+- H1 uses `project_param.block_diffusion` in the [example model YAML](configs/model-config/course_project/Llama3.1-8B_block_diffusion.yaml).
+- H2 sets the query width for projections and attention. `DecodeGraph._build_block_decode` in
+  `simulate_inference_graph.py` sums the cost across blocks, and `_simulate_decode_peak` in
+  `inference_timing.py` applies the matching width to the memory replay.
+- Run `python reproduce.py` for the six fixed AR and diffusion pairs, the batch and prompt-length
+  sweeps, and the figures. See the [run instructions](README.md#reproduce-the-project-3-evaluation)
+  and the [project report](project_report.md) for verification and results.
 
 
 ### Project 4: MTP speculative decoding (MiMo-7B)

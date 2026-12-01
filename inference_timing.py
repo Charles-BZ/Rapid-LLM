@@ -19,6 +19,7 @@ import math
 import os
 from types import SimpleNamespace
 from typing import Dict, List, Optional, Tuple, Mapping, Set
+from config import resolve_block_diffusion
 from train_timing import (
     LLMExecutionDispatcher,
     TimeCalculationLLM,
@@ -27,7 +28,7 @@ from train_timing import (
     COMM_RULE_DEFAULT_KEY,
 )
 from memory_estimation import MemoryEstimator
-from simulate_inference_graph import DecodeSample, InferenceConfig, InferenceEngine
+from simulate_inference_graph import DecodeSample, InferenceConfig, InferenceEngine, iter_decode_blocks
 import llm_util
 import json
 from timing_model import CollectiveType, CommSpec, DirectionTiming, OperationTiming, OperationGroup
@@ -55,6 +56,8 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
     def __init__(self, hw_config, model_config, mode, output_dir: Optional[str] = None):
         super().__init__(hw_config, model_config, mode, output_dir)
         self._raw_model_config = model_config
+        block_diffusion = resolve_block_diffusion(hw_config, model_config)
+        self.block_diffusion = block_diffusion if block_diffusion and not block_diffusion.is_ar_equivalent else None
 
     def _build_decode_transformer_results(
         self,
@@ -64,6 +67,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         use_moe_layer: bool,
         gemm_shapes: Optional[Dict[str, Tuple[int, ...]]] = None,
         query_tokens: int = 1,
+        include_output_head: bool = True,
     ) -> Tuple[Dict[str, OperationTiming], Dict[str, float]]:
         """Construct transformer timings + node breakdown for a single decode step."""
 
@@ -138,7 +142,8 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         mla_decode = str(getattr(self, "attention_type", "mha")).lower() == "mla" and run_type == "inference"
 
 
-        output_seq_len = 1  # tokens per decode call; query_tokens (H2) is threaded but unused
+        output_seq_len = query_tokens
+        block_call = query_tokens > 1 or self.block_diffusion is not None
 
         transformer_timings: Dict[str, OperationTiming] = {}
 
@@ -430,7 +435,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             ffn1_activation_shape = (moe_tokens_local, ffn1_spec.k, ffn1_n)
             if moe_tokens_shared and moe_tokens_shared > 0:
                 ffn1_activation_shape_shared = (moe_tokens_shared, ffn1_spec.k, ffn1_n)
-        if llm_util.is_llama_style(self.model_type):
+        if llm_util.is_llama_style(self.model_type) or (block_call and self._uses_gated_mlp()):
             act_f = self.get_swiglu_f(ffn1_activation_shape)
             if ffn1_activation_shape_shared is not None:
                 act_f += self.get_swiglu_f(ffn1_activation_shape_shared)
@@ -491,13 +496,14 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             backward=None,
         )
 
-        linear_shape = (
-            batch_size,
-            output_seq_len,
-            self.hidden_dim,
-            self.vocab_size,
-        )
-        linear_softmax_f, linear_softmax_mem = self.get_linear_softmax_f(linear_shape)
+        linear_softmax_f, linear_softmax_mem = 0.0, {}
+        if include_output_head:
+            # The block head shares one weight matrix over all B*q token rows.
+            # Keep the original 4-D descriptor on the legacy AR path.
+            linear_shape = gemm_shapes["linear"] if block_call else (
+                batch_size, output_seq_len, self.hidden_dim, self.vocab_size,
+            )
+            linear_softmax_f, linear_softmax_mem = self.get_linear_softmax_f(linear_shape)
         if getattr(self, "disable_embedding_unembedding", False):
             linear_softmax_f = 0.0
             linear_softmax_mem = {}
@@ -565,6 +571,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         total_seq_len: int,
         gemm_shapes: Optional[Dict[str, Tuple[int, ...]]] = None,
         query_tokens: int = 1,
+        include_output_head: bool = True,
     ):
         moe_layers_active = bool(self.use_moe and any(getattr(self, "moe_layer_mask", []) or []))
         moe_intermediate = self.moe_intermediate_size
@@ -624,6 +631,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             use_moe_layer=False,
             gemm_shapes=decode_gemm_shapes_dense,
             query_tokens=query_tokens,
+            include_output_head=include_output_head,
         )
         moe_transformer_timings = None
         moe_node_breakdown = None
@@ -634,6 +642,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
                 use_moe_layer=True,
                 gemm_shapes=decode_gemm_shapes_moe,
                 query_tokens=query_tokens,
+                include_output_head=include_output_head,
             )
 
         output_act_bytes = decode_gemm_shapes_dense["qkv_proj"][0] * decode_gemm_shapes_dense["qkv_proj"][1] * self.precision_bytes
@@ -660,7 +669,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             moe_node_breakdown=moe_node_breakdown,
             moe_transformer_timings=moe_transformer_timings,
             batch_size=batch_size,
-            seq_len=1,
+            seq_len=query_tokens,
             hidden_dim=self.hidden_dim,
             intermediate_size=self.intermediate_size,
             vocab_size=self.vocab_size,
@@ -884,69 +893,32 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
                 filename="memory_graph_prefill",
             )
 
-        decode_peak_gb = prefill_peak_gb
-        if decode_len > 0:
-            decode_gemm_shapes = llm_util.process_decode_gemm_shapes(
-                self,
-                batch_size=batch_size,
-                current_seq_len=self.seq_len,
-                d_model=hidden_dim,
-                num_heads=num_heads,
-                kv_heads=kv_heads,
-                intermediate_size=self.moe_intermediate_size if self.use_moe else intermediate_size,
-                vocab_size=vocab_size,
-                model_type=self.model_type,
-                query_tokens=1,  # H2: tokens per decode call for the decode memory peak
+        if self.block_diffusion is not None:
+            # For a fixed query width, capacity and materialized score size
+            # grow with context. Check the last full block and any short tail.
+            last_block_by_width = {
+                block.query_tokens: block
+                for block in iter_decode_blocks(prefill_len, decode_len, self.block_diffusion.block_size)
+            }
+            decode_peak_gb = max(
+                (
+                    self._simulate_decode_peak(
+                        mem_estimator, batch_size,
+                        key_tokens=block.key_tokens,
+                        query_tokens=block.query_tokens,
+                        filename=f"memory_graph_decode_block_{block.output_offset}",
+                    )
+                    for block in last_block_by_width.values()
+                ),
+                default=0.0,
             )
-            (
-                decode_pipeline_graph,
-                decode_pipeline_root,
-                _,
-                _,
-                decode_transformer_graph,
-                decode_transformer_forward_root,
-                decode_transformer_backward_root,
-                decode_moe_transformer_graph,
-                decode_moe_transformer_forward_root,
-                decode_moe_transformer_backward_root,
-                decode_interconnect_params,
-            ), _ = self.prepare_decode_graphs(
-                batch_size=batch_size,
-                total_seq_len=self.seq_len,
-                gemm_shapes=decode_gemm_shapes,
-                query_tokens=1,
-            )
-            decode_dispatcher = LLMExecutionDispatcher(
-                time_calc=self,
-                pipeline_graph=decode_pipeline_graph,
-                pipeline_root=decode_pipeline_root,
-                interconnect_params=decode_interconnect_params,
-                transformer_graph=decode_transformer_graph,
-                transformer_forward_root=decode_transformer_forward_root,
-                transformer_backward_root=decode_transformer_backward_root,
-                moe_transformer_graph=decode_moe_transformer_graph,
-                moe_transformer_forward_root=decode_moe_transformer_forward_root,
-                moe_transformer_backward_root=decode_moe_transformer_backward_root,
-            )
-            decode_memory_root = decode_dispatcher.build_flattened_root_for_memory()
-            decode_memory_data = mem_estimator.build_memory_data(
-                mode="inference",
-                batch_size=batch_size,
-                seq_len=1,
-                gemm_shapes=decode_gemm_shapes,
-                kv_cache_tokens=self.seq_len,
-            )
-            original_pipeline_graph = self.pipeline_graph
-            try:
-                self.pipeline_graph = decode_pipeline_graph
-                _, decode_peak_gb = mem_estimator.simulate_peak(
-                    decode_memory_root,
-                    decode_memory_data,
-                    mode="inference",
-                    filename="memory_graph_decode",
-                )
-            finally:
-                self.pipeline_graph = original_pipeline_graph
+        elif decode_len > 0:
+            decode_peak_gb = self._simulate_decode_peak(mem_estimator, batch_size, key_tokens=self.seq_len)
+        else:
+            decode_peak_gb = prefill_peak_gb
+
+        self.prefill_peak_gb = prefill_peak_gb
+        self.decode_peak_gb = decode_peak_gb
 
         max_peak_gb = max(prefill_peak_gb, decode_peak_gb)
         self.memory_peak_gb = max_peak_gb
@@ -967,11 +939,12 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
 
             memory_dir = os.path.join(self.output_dir, "memory-summary")
             os.makedirs(memory_dir, exist_ok=True)
+            decode_peak_label = "Decode" if self.block_diffusion is not None else "Final decode"
             info_lines = [
                 "Simulation mode: inference",
                 f"Hardware memory capacity (per gpu): {hardware_mem_gib:.2f} GiB",
                 f"Prefill peak memory usage (per gpu): {prefill_peak_gb:.2f} GiB",
-                f"Final decode peak memory usage (per gpu): {decode_peak_gb:.2f} GiB",
+                f"{decode_peak_label} peak memory usage (per gpu): {decode_peak_gb:.2f} GiB",
                 f"Max peak memory usage (per gpu): {max_peak_gb:.2f} GiB",
             ]
             if mem_delta < 0:
@@ -991,13 +964,78 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
 
         return total_time, total_energy
 
-    def calc_decode_time(self) -> Tuple[float, List[DecodeSample]]:
-        """
-        Calculate autoregressive decode phase execution time using sample-based approach.
+    def _simulate_decode_peak(
+        self,
+        mem_estimator: MemoryEstimator,
+        batch_size: int,
+        *,
+        key_tokens: int,
+        query_tokens: int = 1,
+        filename: str = "memory_graph_decode",
+    ) -> float:
+        shapes = llm_util.process_decode_gemm_shapes(
+            self,
+            batch_size=batch_size,
+            current_seq_len=key_tokens,
+            d_model=self.hidden_dim,
+            num_heads=self.num_heads,
+            kv_heads=self.kv_heads,
+            intermediate_size=self.moe_intermediate_size if self.use_moe else self.intermediate_size,
+            vocab_size=self.vocab_size,
+            model_type=self.model_type,
+            query_tokens=query_tokens,
+        )
+        (
+            pipeline_graph,
+            pipeline_root,
+            _,
+            _,
+            transformer_graph,
+            transformer_forward_root,
+            transformer_backward_root,
+            moe_transformer_graph,
+            moe_transformer_forward_root,
+            moe_transformer_backward_root,
+            interconnect_params,
+        ), _ = self.prepare_decode_graphs(
+            batch_size=batch_size,
+            total_seq_len=key_tokens,
+            gemm_shapes=shapes,
+            query_tokens=query_tokens,
+        )
+        dispatcher = LLMExecutionDispatcher(
+            time_calc=self,
+            pipeline_graph=pipeline_graph,
+            pipeline_root=pipeline_root,
+            interconnect_params=interconnect_params,
+            transformer_graph=transformer_graph,
+            transformer_forward_root=transformer_forward_root,
+            transformer_backward_root=transformer_backward_root,
+            moe_transformer_graph=moe_transformer_graph,
+            moe_transformer_forward_root=moe_transformer_forward_root,
+            moe_transformer_backward_root=moe_transformer_backward_root,
+        )
+        root = dispatcher.build_flattened_root_for_memory()
+        # Reserve one active block next to the prefix. Each round overwrites
+        # these slots, and commit reuses them without the refinement's logits.
+        data = mem_estimator.build_memory_data(
+            mode="inference",
+            batch_size=batch_size,
+            seq_len=query_tokens,
+            gemm_shapes=shapes,
+            kv_cache_tokens=key_tokens,
+            flash_attention=False if self.block_diffusion is not None else None,
+        )
+        original_pipeline_graph = self.pipeline_graph
+        try:
+            self.pipeline_graph = pipeline_graph
+            _, peak_gb = mem_estimator.simulate_peak(root, data, mode="inference", filename=filename)
+        finally:
+            self.pipeline_graph = original_pipeline_graph
+        return peak_gb
 
-        Returns:
-            float: Total decode phase execution time
-        """
+    def calc_decode_time(self) -> Tuple[float, float, List[DecodeSample]]:
+        """Return decode time, energy, and the priced steps or blocks."""
         # Get inference sampling configuration
         sample_every = self.model.inference_sample_every
         if sample_every == -1:
@@ -1028,6 +1066,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             tp_sp=self.tp_sp,
             moe_dp=self.moe_dp,
             sample_every=sample_every,
+            block_diffusion=self.block_diffusion,
         )
 
 
@@ -1039,8 +1078,6 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             time_calc_cls=TimeCalculationLLMInference,
         )
 
-        # Build decode phase using sample-based approach with real RAPID-LLM integration
-        # decode_time, decode_energy, decode_samples = inference_engine._build_decode_graph()
         return inference_engine._build_decode_graph()
 
     def calc_total_inference_time(self) -> dict:
@@ -1086,6 +1123,10 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         decode_fetch_bytes = token_bytes * num_layers * (
             decode_len * (prefill_len + self.seq_len) // 2
         )
+        block_schedule = self.block_diffusion
+        if block_schedule is not None:
+            prefix_reads = sum(sample.block.prefix_tokens for sample in decode_samples)
+            decode_fetch_bytes = token_bytes * num_layers * block_schedule.calls_per_block * prefix_reads
 
         def _to_gib(byte_val: int) -> str:
             gib_val = byte_val / (1024 ** 3)
@@ -1106,10 +1147,11 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             f"[total] time: {total_time:.4f}s"
         )
         if not getattr(self, "disable_kv_cache", False):
+            fetch_label = "decode_prefix_fetch" if block_schedule is not None else "decode_fetch"
             print(
                 f"[kv-cache] prefill_store={_to_gib(prefill_store_bytes)}, "
                 f"decode_store={_to_gib(decode_store_bytes)}, "
-                f"decode_fetch={_to_gib(decode_fetch_bytes)}"
+                f"{fetch_label}={_to_gib(decode_fetch_bytes)}"
             )
         
         total_energy = prefill_energy + decode_energy
@@ -1119,14 +1161,15 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         prefill_energy_tok = prefill_energy / prefill_denom if prefill_denom > 0 else 0.0
         decode_energy_tok = decode_energy / decode_denom if decode_denom > 0 else 0.0
         total_energy_tok = total_energy / total_denom if total_denom > 0 else 0.0
-        print(
-            f"[prefill] energy: {convert_prefix(prefill_energy)}J, energy/tok: {convert_prefix(prefill_energy_tok)}J",
-            f"[decode] energy: {convert_prefix(decode_energy)}J, energy/tok: {convert_prefix(decode_energy_tok)}J",
-            f"[total] energy: {convert_prefix(total_energy)}J, energy/tok: {convert_prefix(total_energy_tok)}J",
-        )
+        if block_schedule is None:
+            print(
+                f"[prefill] energy: {convert_prefix(prefill_energy)}J, energy/tok: {convert_prefix(prefill_energy_tok)}J",
+                f"[decode] energy: {convert_prefix(decode_energy)}J, energy/tok: {convert_prefix(decode_energy_tok)}J",
+                f"[total] energy: {convert_prefix(total_energy)}J, energy/tok: {convert_prefix(total_energy_tok)}J",
+            )
 
 
-        return {
+        results = {
             "prefill_time": prefill_time,
             "decode_time": decode_time,
             "total_inference_time": total_time,
@@ -1136,6 +1179,20 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             "kv_cache_decode_fetch_bytes": decode_fetch_bytes,
             "decode_tokens_per_s": decode_rates,
         }
+        if block_schedule is not None:
+            results["block_diffusion"] = {
+                "block_size": block_schedule.block_size,
+                "refine_rounds": block_schedule.refine_rounds,
+                "separate_commit_pass": block_schedule.separate_commit_pass,
+                "block_count": len(decode_samples),
+                "prefill_calls": int(prefill_len > 0),
+                "decode_calls": len(decode_samples) * block_schedule.calls_per_block,
+                "decode_gemm_flops": sum(sample.gemm_flops for sample in decode_samples),
+                "aggregate_decode_tokens_per_s": self.batch_size * decode_rates["overall"] if decode_rates else 0.0,
+                "peak_memory_gib_per_gpu": self.memory_peak_gb,
+                "final_kv_cache_bytes": prefill_store_bytes + decode_store_bytes,
+            }
+        return results
 
     @staticmethod
     def _decode_token_rates(
@@ -1150,6 +1207,9 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         def token_time_at(step: int) -> float:
             if not samples:
                 return 0.0
+            if samples[0].block is not None:
+                sample = next(sample for sample in reversed(samples) if sample.step_id <= step)
+                return sample.execution_time / sample.block.query_tokens
             if step <= samples[0].step_id:
                 return samples[0].execution_time
             for idx in range(1, len(samples)):

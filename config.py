@@ -2260,13 +2260,77 @@ class ModelConfig:
     project_param: Dict[str, object] = field(default_factory=dict)  # see _read_project_param
 
 
+@dataclass(frozen=True)
+class BlockDiffusionConfig:
+    block_size: int
+    refine_rounds: int
+    separate_commit_pass: bool
+
+    @classmethod
+    def from_dict(cls, value: object) -> "BlockDiffusionConfig":
+        context = "project_param.block_diffusion"
+        spec = _require_mapping(context, value)
+        unknown = spec.keys() - {"block_size", "refine_rounds", "separate_commit_pass"}
+        if unknown:
+            raise ValueError(f"{context} has unknown fields: {sorted(map(str, unknown))}")
+
+        block_size = spec.get("block_size")
+        refine_rounds = spec.get("refine_rounds")
+        for name, number in (("block_size", block_size), ("refine_rounds", refine_rounds)):
+            if type(number) is not int or number < 1:
+                raise ValueError(f"{context}.{name} must be a positive integer")
+
+        # The single-position, single-round course regression uses one total pass.
+        separate_commit_pass = spec.get("separate_commit_pass", (block_size, refine_rounds) != (1, 1))
+        if not isinstance(separate_commit_pass, bool):
+            raise ValueError(f"{context}.separate_commit_pass must be a boolean")
+        return cls(block_size, refine_rounds, separate_commit_pass)
+
+    @property
+    def calls_per_block(self) -> int:
+        return self.refine_rounds + int(self.separate_commit_pass)
+
+    @property
+    def is_ar_equivalent(self) -> bool:
+        return self.block_size == 1 and self.calls_per_block == 1
+
+
+def resolve_block_diffusion(hw_config: HWConfig, model_config: ModelConfig) -> Optional[BlockDiffusionConfig]:
+    project_param = getattr(model_config, "project_param", None) or {}
+    if "block_diffusion" not in project_param:
+        return None
+
+    block = BlockDiffusionConfig.from_dict(project_param["block_diffusion"])
+    model = model_config.model_config
+    if (
+        not isinstance(model, LLMConfig)
+        or model.run_type != "inference"
+        or model.is_vit
+        or model.use_moe
+        or model.attention.attention_type not in {"mha", "gqa"}
+    ):
+        raise ValueError("Block diffusion requires dense MHA or GQA LLM inference")
+
+    sch = hw_config.sch_config
+    if (
+        (sch.tp, sch.cp, sch.pp, sch.mb) != (1, 1, 1, 1)
+        or sch.tp_sp
+        or (sch.inference.replica_count, sch.inference.moe_dp) != (1, 1)
+        or hw_config.execution_backend.model.lower() != "analytical"
+    ):
+        raise ValueError("Block diffusion requires the single-GPU analytical inference configuration")
+    if model.decode_len > model.seq_len:
+        raise ValueError("model_param.decode_len must be <= seq_len for block diffusion")
+    return block
+
+
 def _read_project_param(config_dict: Dict[str, object]) -> Dict[str, object]:
     """Course helper H1 (all four projects): your own inputs, read verbatim.
 
     A model YAML may carry a top-level ``project_param:`` block next to
     ``model_param:``. It is removed from the YAML dict here (so no unit
-    conversion touches it) and returned as a plain dict; nothing in RAPID-LLM
-    reads it. The timing object exposes it as ``self.project_param``. Without
+    conversion touches it) and returned as a plain dict. The timing object
+    exposes it as ``self.project_param``. Without
     the block the result is ``{}`` and every number is the same as before.
     """
     return dict(config_dict.pop("project_param", None) or {})
@@ -2445,6 +2509,7 @@ def validate_model_config(hw_config: HWConfig, model_config: ModelConfig) -> Non
     train_ep = sch.train.ep
 
     model = model_config.model_config
+    resolve_block_diffusion(hw_config, model_config)
 
     if isinstance(model, GEMMConfig):
         if tp > 1:

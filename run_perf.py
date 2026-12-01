@@ -108,7 +108,8 @@ def _emit_memory_summary(run_type: str, summary: Dict[str, object]) -> None:
     if run_type == "inference":
         print("Memory-only inference estimation")
         print(f"  Prefill peak (per gpu): {float(summary.get('prefill_peak_gb', 0.0)):.2f} GiB")
-        print(f"  Final decode peak (per gpu): {float(summary.get('decode_peak_gb', 0.0)):.2f} GiB")
+        decode_peak_label = "Decode" if summary.get("block_diffusion") else "Final decode"
+        print(f"  {decode_peak_label} peak (per gpu): {float(summary.get('decode_peak_gb', 0.0)):.2f} GiB")
         print(f"  Max peak (per gpu): {float(summary.get('max_peak_gb', 0.0)):.2f} GiB")
     else:
         print("Memory-only training estimation")
@@ -254,6 +255,18 @@ def _run_llm_inference(exp_hw_config, exp_model_config, exp_dir, mode):
     inference_timing = tc_inf.calc_total_inference_time()
     total_time = inference_timing["total_inference_time"]
     decode_rates = inference_timing.get("decode_tokens_per_s") or {}
+    diffusion = inference_timing.get("block_diffusion")
+    diffusion_lines = []
+    if diffusion is not None:
+        diffusion_lines = [
+            f"Block diffusion: b={diffusion['block_size']}, R={diffusion['refine_rounds']}, "
+            f"separate KV commit={diffusion['separate_commit_pass']}",
+            f"Decode blocks: {diffusion['block_count']}",
+            f"Modeled calls: prefill={diffusion['prefill_calls']}, decode={diffusion['decode_calls']}",
+            f"Decode GEMM FLOPs (batch): {diffusion['decode_gemm_flops']:,}",
+            f"Aggregate decode throughput: {diffusion['aggregate_decode_tokens_per_s']:.2f} tok/s",
+            f"Peak memory (per gpu): {diffusion['peak_memory_gib_per_gpu']:.2f} GiB",
+        ]
 
     log_message(
         "LLM inference time: {:.2f}s (mode={})".format(
@@ -271,7 +284,9 @@ def _run_llm_inference(exp_hw_config, exp_model_config, exp_dir, mode):
     batch_size = getattr(tc_inf, "batch_size", 1)
     if replica_count > 1:
         log_message(f"Inference replicas: {replica_count}", category="results")
-    if decode_rates:
+    if diffusion_lines:
+        extend_log(diffusion_lines, category="results")
+    elif decode_rates:
         # decode_rates are per-generation rates (tokens per second per generation)
         start_gen_rate = decode_rates.get("start", 0.0)
         mid_gen_rate = decode_rates.get("midpoint", 0.0)
@@ -317,7 +332,9 @@ def _run_llm_inference(exp_hw_config, exp_model_config, exp_dir, mode):
         if replica_count > 1:
             handle.write(f"Inference Replicas: {replica_count}\n")
         handle.write(f"Time to First Token: {inference_timing['time_to_first_token']:.3f}s\n")
-        if decode_rates:
+        if diffusion_lines:
+            handle.write("\n".join(diffusion_lines) + "\n")
+        elif decode_rates:
             start_gen_rate = decode_rates.get("start", 0.0)
             mid_gen_rate = decode_rates.get("midpoint", 0.0)
             end_gen_rate = decode_rates.get("end", 0.0)

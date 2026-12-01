@@ -875,6 +875,17 @@ def estimate_inference_memory(exp_hw_config, exp_model_config, **kwargs):
     from memory_estimation import MemoryEstimator
 
     tc = TimeCalculationLLMInference(exp_hw_config, exp_model_config, mode, output_dir=output_dir)
+    if tc.block_diffusion is not None:
+        tc.calc_time()
+        return {
+            "prefill_peak_gb": tc.prefill_peak_gb,
+            "decode_peak_gb": tc.decode_peak_gb,
+            "max_peak_gb": tc.memory_peak_gb,
+            "capacity_gb": tc.memory_capacity_per_device_gb,
+            "headroom_gb": tc.memory_headroom_gb,
+            "output_dir": output_dir,
+            "block_diffusion": True,
+        }
 
     batch_size = tc._effective_transformer_batch()
     vocab_size = tc.vocab_size
@@ -1064,12 +1075,12 @@ def kv_cache_token_bytes(batch_size, kv_heads, head_dim, precision_bytes):
 
 def autoregressive_decoder_gemm(self, batch_size, current_seq_len, d_model, num_heads, kv_heads, intermediate_size, vocab_size, model_type="gpt", query_tokens=1):
     """
-    Generate GEMM shapes for a single decode step in autoregressive generation.
+    Generate GEMM shapes for one decode call over active positions and a KV prefix.
 
     Key differences from training/prefill GEMMs:
     - Sequence length is typically 1 (generating one token at a time)
     - Attention over growing KV-cache (current_seq_len)
-    - Always uses KV-cache (one-token query, cached keys/values)
+    - Only the active positions are projected. Attention sees prefix and active K/V.
 
     Parameters:
         batch_size (int): Batch size (B)
@@ -1079,18 +1090,13 @@ def autoregressive_decoder_gemm(self, batch_size, current_seq_len, d_model, num_
         kv_heads (int): Number of key/value heads (H_kv)
         intermediate_size (int): First FFN layer output dimension (typically 4 * D)
         vocab_size (int): Vocabulary size (V)
-        query_tokens (int): Course helper H2 (Projects 3 and 4): new tokens per
-            decode call (q). It is passed down from the decode loop, but the
-            shapes below still use a literal 1, so the default (1) gives
-            exactly today's numbers and any other value raises.
+        query_tokens (int): Number of active query positions per sequence (q).
 
     Returns:
         OrderedDict: GEMM shapes [M, K, N] for decode step operations
     """
-    if query_tokens != 1:
-        raise NotImplementedError(
-            "query_tokens != 1 is Project 3/4: decide which 1s below become query_tokens"
-        )
+    if type(query_tokens) is not int or not 1 <= query_tokens <= current_seq_len:
+        raise ValueError("query_tokens must be a positive integer no larger than the visible key length")
     assert num_heads % kv_heads == 0, "num_heads must be divisible by kv_heads"
     head_dim, q_size, kv_size = attention_dim_sizes(
         d_model,
@@ -1101,6 +1107,8 @@ def autoregressive_decoder_gemm(self, batch_size, current_seq_len, d_model, num_
     shared_heads = num_heads // kv_heads
     gemms = OrderedDict()
     attention_type = str(getattr(self, "attention_type", "mha")).lower()
+    if query_tokens > 1 and (attention_type not in {"mha", "gqa"} or self.use_moe):
+        raise NotImplementedError("Multi-position decode shapes are supported for dense MHA and GQA")
     run_type = str(
         getattr(self, "run_type", getattr(getattr(self, "model", None), "run_type", "training"))
     ).lower()
@@ -1147,13 +1155,13 @@ def autoregressive_decoder_gemm(self, batch_size, current_seq_len, d_model, num_
             d_model,
         )
     else:
-        # QKV Projection: Only the new token (seq_len = 1)
-        gemms["qkv_proj"] = (batch_size, 1, d_model, q_size + 2 * kv_size)
+        gemms["qkv_proj"] = (batch_size, query_tokens, d_model, q_size + 2 * kv_size)
 
-        # Attention Score: Q(new) @ K(cached+new)
+        # Fold the active positions and the query heads sharing each KV head
+        # into the same GEMM row dimension so each group reuses its K/V.
         gemms["attention_score"] = (
             batch_size * kv_heads,
-            1 * shared_heads,
+            query_tokens * shared_heads,
             head_dim,
             current_seq_len,
         )
@@ -1161,16 +1169,16 @@ def autoregressive_decoder_gemm(self, batch_size, current_seq_len, d_model, num_
         # Attention Output: attention_weights @ V(cached+new)
         gemms["attention_output"] = (
             batch_size * kv_heads,
-            1 * shared_heads,
+            query_tokens * shared_heads,
             current_seq_len,
             head_dim,
         )
 
     # === POST-ATTENTION LAYERS (same regardless of cache) ===
 
-    # Output projection & FFNs only process the new token
+    # Output projection and FFNs only process the active positions.
     if not (attention_type == "mla" and run_type == "inference"):
-        gemms["output_proj"] = (batch_size, 1, q_size, d_model)
+        gemms["output_proj"] = (batch_size, query_tokens, q_size, d_model)
     projected_dim = (
         2 * intermediate_size
         if uses_gated_mlp(model_type, swiglu_mlp=getattr(self, "swiglu_mlp", False))
@@ -1187,10 +1195,10 @@ def autoregressive_decoder_gemm(self, batch_size, current_seq_len, d_model, num_
         gemms["ffn1"] = (batch_size, 1, d_model, projected_dim)
         gemms["ffn2"] = (batch_size, 1, moe_intermediate, d_model)
     else:
-        gemms["ffn1"] = (batch_size, 1, d_model, projected_dim) 
-        gemms["ffn2"] = (batch_size, 1, intermediate_size, d_model)
-    gemms["linear"] = (batch_size, 1, d_model, vocab_size)
-    gemms["router"] = (batch_size, 1, d_model, getattr(self, "moe_num_experts", 1))
+        gemms["ffn1"] = (batch_size, query_tokens, d_model, projected_dim)
+        gemms["ffn2"] = (batch_size, query_tokens, intermediate_size, d_model)
+    gemms["linear"] = (batch_size, query_tokens, d_model, vocab_size)
+    gemms["router"] = (batch_size, query_tokens, d_model, getattr(self, "moe_num_experts", 1))
 
     return gemms
 

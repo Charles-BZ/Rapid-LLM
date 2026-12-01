@@ -1,0 +1,1064 @@
+{
+  "python_version": "3.12.2",
+  "hardware_yaml": "hardware.yaml",
+  "diffusion_options": {
+    "block_size": 8,
+    "refine_rounds": 4,
+    "separate_commit_pass": true
+  },
+  "cases": [
+    {
+      "batch": 1,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b1-s512-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 82.60279022169102,
+        "decode_gemm_flops": 1959880818688,
+        "timing": {
+          "prefill_time": 0.03657876760841139,
+          "decode_time": 1.549584459029423,
+          "total_inference_time": 1.5861632266378343,
+          "time_to_first_token": 0.048680721089545076,
+          "kv_cache_prefill_store_bytes": 67108864.0,
+          "kv_cache_decode_store_bytes": 16777216.0,
+          "kv_cache_decode_fetch_bytes": 9663676416.0,
+          "decode_tokens_per_s": {
+            "start": 82.63128771391725,
+            "midpoint": 82.60233983327586,
+            "end": 82.57386406593297,
+            "midpoint_step": 64,
+            "overall": 82.60279022169102
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 15.141845703125,
+          "decode_peak": 15.03539514541626,
+          "maximum_peak": 15.141845703125,
+          "capacity": 80.0,
+          "headroom": 64.858154296875
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b1-s512-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 132.75193250308033,
+        "decode_gemm_flops": 9666092335104,
+        "timing": {
+          "prefill_time": 0.03657876760841139,
+          "decode_time": 0.9642044193746855,
+          "total_inference_time": 1.0007831869830968,
+          "time_to_first_token": 0.09681157942993161,
+          "kv_cache_prefill_store_bytes": 67108864.0,
+          "kv_cache_decode_store_bytes": 16777216.0,
+          "kv_cache_decode_fetch_bytes": 5997854720.0,
+          "decode_tokens_per_s": {
+            "start": 132.817973427927,
+            "midpoint": 132.74753210978747,
+            "end": 132.68595722049722,
+            "midpoint_step": 64,
+            "overall": 132.75193250308033
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 9666092335104,
+            "aggregate_decode_tokens_per_s": 132.75193250308033,
+            "peak_memory_gib_per_gpu": 15.141845703125,
+            "final_kv_cache_bytes": 83886080.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 15.141845703125,
+          "decode_peak": 15.037067413330078,
+          "maximum_peak": 15.141845703125,
+          "capacity": 80.0,
+          "headroom": 64.858154296875
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "prompt_tokens": 512,
+      "output_tokens": 256,
+      "ar": {
+        "directory": "cases/b1-s512-o256/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 256,
+        "aggregate_decode_tokens_per_s": 82.573863183432,
+        "decode_gemm_flops": 3928351571968,
+        "timing": {
+          "prefill_time": 0.03657876760841139,
+          "decode_time": 3.100254610000674,
+          "total_inference_time": 3.1368333776090855,
+          "time_to_first_token": 0.048680721089545076,
+          "kv_cache_prefill_store_bytes": 67108864.0,
+          "kv_cache_decode_store_bytes": 33554432.0,
+          "kv_cache_decode_fetch_bytes": 21474836480.0,
+          "decode_tokens_per_s": {
+            "start": 82.63128771391725,
+            "midpoint": 82.57341222791648,
+            "end": 82.5160689636363,
+            "midpoint_step": 128,
+            "overall": 82.573863183432
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 15.141845703125,
+          "decode_peak": 15.05102014541626,
+          "maximum_peak": 15.141845703125,
+          "capacity": 80.0,
+          "headroom": 64.858154296875
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b1-s512-o256/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 160,
+        "aggregate_decode_tokens_per_s": 132.6815611998751,
+        "decode_gemm_flops": 19375134343168,
+        "timing": {
+          "prefill_time": 0.03657876760841139,
+          "decode_time": 1.9294316232408109,
+          "total_inference_time": 1.9660103908492221,
+          "time_to_first_token": 0.09681157942993161,
+          "kv_cache_prefill_store_bytes": 67108864.0,
+          "kv_cache_decode_store_bytes": 33554432.0,
+          "kv_cache_decode_fetch_bytes": 13337886720.0,
+          "decode_tokens_per_s": {
+            "start": 132.817973427927,
+            "midpoint": 132.67716547053263,
+            "end": 132.54542889182534,
+            "midpoint_step": 128,
+            "overall": 132.6815611998751
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 32,
+            "prefill_calls": 1,
+            "decode_calls": 160,
+            "decode_gemm_flops": 19375134343168,
+            "aggregate_decode_tokens_per_s": 132.6815611998751,
+            "peak_memory_gib_per_gpu": 15.141845703125,
+            "final_kv_cache_bytes": 100663296.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 15.141845703125,
+          "decode_peak": 15.052692413330078,
+          "maximum_peak": 15.141845703125,
+          "capacity": 80.0,
+          "headroom": 64.858154296875
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b16-s512-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 1183.4071962324053,
+        "decode_gemm_flops": 31358093099008,
+        "timing": {
+          "prefill_time": 0.46060583578441444,
+          "decode_time": 1.730596202659731,
+          "total_inference_time": 2.1912020384441453,
+          "time_to_first_token": 0.47405931693715464,
+          "kv_cache_prefill_store_bytes": 1073741824.0,
+          "kv_cache_decode_store_bytes": 268435456.0,
+          "kv_cache_decode_fetch_bytes": 154618822656.0,
+          "decode_tokens_per_s": {
+            "start": 74.33020410455774,
+            "midpoint": 73.95717260114687,
+            "end": 73.59360861243316,
+            "midpoint_step": 64,
+            "overall": 73.96294976452533
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 17.9140625,
+          "decode_peak": 16.210853576660156,
+          "maximum_peak": 17.9140625,
+          "capacity": 80.0,
+          "headroom": 62.0859375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b16-s512-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 1582.2619817138018,
+        "decode_gemm_flops": 154657477361664,
+        "timing": {
+          "prefill_time": 0.46060583578441444,
+          "decode_time": 1.294349496902998,
+          "total_inference_time": 1.7549553326874126,
+          "time_to_first_token": 0.5410232491104893,
+          "kv_cache_prefill_store_bytes": 1073741824.0,
+          "kv_cache_decode_store_bytes": 268435456.0,
+          "kv_cache_decode_fetch_bytes": 95965675520.0,
+          "decode_tokens_per_s": {
+            "start": 99.48094161598772,
+            "midpoint": 98.85231770661575,
+            "end": 98.30875300286458,
+            "midpoint_step": 64,
+            "overall": 98.89137385711261
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 154657477361664,
+            "aggregate_decode_tokens_per_s": 1582.2619817138018,
+            "peak_memory_gib_per_gpu": 17.9140625,
+            "final_kv_cache_bytes": 1342177280.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 17.9140625,
+          "decode_peak": 16.23760986328125,
+          "maximum_peak": 17.9140625,
+          "capacity": 80.0,
+          "headroom": 62.0859375
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "prompt_tokens": 512,
+      "output_tokens": 256,
+      "ar": {
+        "directory": "cases/b16-s512-o256/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 256,
+        "aggregate_decode_tokens_per_s": 1177.4975583462021,
+        "decode_gemm_flops": 62853625151488,
+        "timing": {
+          "prefill_time": 0.46060583578441444,
+          "decode_time": 3.4785634763887243,
+          "total_inference_time": 3.9391693121731386,
+          "time_to_first_token": 0.47405931693715464,
+          "kv_cache_prefill_store_bytes": 1073741824.0,
+          "kv_cache_decode_store_bytes": 536870912.0,
+          "kv_cache_decode_fetch_bytes": 343597383680.0,
+          "decode_tokens_per_s": {
+            "start": 74.33020410455774,
+            "midpoint": 73.58786657231292,
+            "end": 72.86583894693337,
+            "midpoint_step": 128,
+            "overall": 73.59359739663763
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 17.9140625,
+          "decode_peak": 16.460853576660156,
+          "maximum_peak": 17.9140625,
+          "capacity": 80.0,
+          "headroom": 62.0859375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b16-s512-o256/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 160,
+        "aggregate_decode_tokens_per_s": 1572.3224897180223,
+        "decode_gemm_flops": 310002149490688,
+        "timing": {
+          "prefill_time": 0.46060583578441444,
+          "decode_time": 2.6050635456690374,
+          "total_inference_time": 3.0656693814534517,
+          "time_to_first_token": 0.5410232491104893,
+          "kv_cache_prefill_store_bytes": 1073741824.0,
+          "kv_cache_decode_store_bytes": 536870912.0,
+          "kv_cache_decode_fetch_bytes": 213406187520.0,
+          "decode_tokens_per_s": {
+            "start": 99.48094161598772,
+            "midpoint": 98.23158850775143,
+            "end": 97.08848823230592,
+            "midpoint_step": 128,
+            "overall": 98.2701556073764
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 32,
+            "prefill_calls": 1,
+            "decode_calls": 160,
+            "decode_gemm_flops": 310002149490688,
+            "aggregate_decode_tokens_per_s": 1572.3224897180223,
+            "peak_memory_gib_per_gpu": 17.9140625,
+            "final_kv_cache_bytes": 1610612736.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 17.9140625,
+          "decode_peak": 16.48760986328125,
+          "maximum_peak": 17.9140625,
+          "capacity": 80.0,
+          "headroom": 62.0859375
+        }
+      }
+    },
+    {
+      "batch": 64,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b64-s512-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 3546.575542732537,
+        "decode_gemm_flops": 125432372396032,
+        "timing": {
+          "prefill_time": 1.8208377053001876,
+          "decode_time": 2.309833782276718,
+          "total_inference_time": 4.1306714875769055,
+          "time_to_first_token": 1.8386160750020686,
+          "kv_cache_prefill_store_bytes": 4294967296.0,
+          "kv_cache_decode_store_bytes": 1073741824.0,
+          "kv_cache_decode_fetch_bytes": 618475290624.0,
+          "decode_tokens_per_s": {
+            "start": 56.24812717749896,
+            "midpoint": 55.40227294582269,
+            "end": 54.59411936804287,
+            "midpoint_step": 64,
+            "overall": 55.41524285519589
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 26.78515625,
+          "decode_peak": 19.972320556640625,
+          "maximum_peak": 26.78515625,
+          "capacity": 80.0,
+          "headroom": 53.21484375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b64-s512-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 2451.269053996496,
+        "decode_gemm_flops": 618629909446656,
+        "timing": {
+          "prefill_time": 1.8208377053001876,
+          "decode_time": 3.3419424059729144,
+          "total_inference_time": 5.162780111273102,
+          "time_to_first_token": 2.0277913847520446,
+          "kv_cache_prefill_store_bytes": 4294967296.0,
+          "kv_cache_decode_store_bytes": 1073741824.0,
+          "kv_cache_decode_fetch_bytes": 383862702080.0,
+          "decode_tokens_per_s": {
+            "start": 38.655993076272,
+            "midpoint": 38.27764960838175,
+            "end": 37.952622748558234,
+            "midpoint_step": 64,
+            "overall": 38.30107896869525
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 618629909446656,
+            "aggregate_decode_tokens_per_s": 2451.269053996496,
+            "peak_memory_gib_per_gpu": 26.78515625,
+            "final_kv_cache_bytes": 5368709120.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 26.78515625,
+          "decode_peak": 20.079345703125,
+          "maximum_peak": 26.78515625,
+          "capacity": 80.0,
+          "headroom": 53.21484375
+        }
+      }
+    },
+    {
+      "batch": 64,
+      "prompt_tokens": 512,
+      "output_tokens": 256,
+      "ar": {
+        "directory": "cases/b64-s512-o256/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 256,
+        "aggregate_decode_tokens_per_s": 3494.022059466108,
+        "decode_gemm_flops": 251414500605952,
+        "timing": {
+          "prefill_time": 1.8208377053001876,
+          "decode_time": 4.689151848830485,
+          "total_inference_time": 6.509989554130673,
+          "time_to_first_token": 1.8386160750020686,
+          "kv_cache_prefill_store_bytes": 4294967296.0,
+          "kv_cache_decode_store_bytes": 2147483648.0,
+          "kv_cache_decode_fetch_bytes": 1374389534720.0,
+          "decode_tokens_per_s": {
+            "start": 56.24812717749896,
+            "midpoint": 54.58148157939369,
+            "end": 53.02268076011882,
+            "midpoint_step": 128,
+            "overall": 54.59409467915794
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 26.78515625,
+          "decode_peak": 20.972320556640625,
+          "maximum_peak": 26.78515625,
+          "capacity": 80.0,
+          "headroom": 53.21484375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b64-s512-o256/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 160,
+        "aggregate_decode_tokens_per_s": 2427.495528514621,
+        "decode_gemm_flops": 1240008597962752,
+        "timing": {
+          "prefill_time": 1.8208377053001876,
+          "decode_time": 6.749343019397993,
+          "total_inference_time": 8.570180724698181,
+          "time_to_first_token": 2.0277913847520446,
+          "kv_cache_prefill_store_bytes": 4294967296.0,
+          "kv_cache_decode_store_bytes": 2147483648.0,
+          "kv_cache_decode_fetch_bytes": 853624750080.0,
+          "decode_tokens_per_s": {
+            "start": 38.655993076272,
+            "midpoint": 37.906640389891805,
+            "end": 37.23003698678957,
+            "midpoint_step": 128,
+            "overall": 37.929617633040955
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 32,
+            "prefill_calls": 1,
+            "decode_calls": 160,
+            "decode_gemm_flops": 1240008597962752,
+            "aggregate_decode_tokens_per_s": 2427.495528514621,
+            "peak_memory_gib_per_gpu": 26.78515625,
+            "final_kv_cache_bytes": 6442450944.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 26.78515625,
+          "decode_peak": 21.079345703125,
+          "maximum_peak": 26.78515625,
+          "capacity": 80.0,
+          "headroom": 53.21484375
+        }
+      }
+    },
+    {
+      "batch": 24,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b24-s512-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 1681.3200207887494,
+        "decode_gemm_flops": 47037139648512,
+        "timing": {
+          "prefill_time": 0.6884783193302986,
+          "decode_time": 1.8271357992625625,
+          "total_inference_time": 2.515614118592861,
+          "time_to_first_token": 0.7026526152412289,
+          "kv_cache_prefill_store_bytes": 1610612736.0,
+          "kv_cache_decode_store_bytes": 402653184.0,
+          "kv_cache_decode_fetch_bytes": 231928233984.0,
+          "decode_tokens_per_s": {
+            "start": 70.55024152761344,
+            "midpoint": 70.04722692098899,
+            "end": 69.55902871846648,
+            "midpoint_step": 64,
+            "overall": 70.0550008661979
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 19.392578125,
+          "decode_peak": 16.837764739990234,
+          "maximum_peak": 19.392578125,
+          "capacity": 80.0,
+          "headroom": 60.607421875
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b24-s512-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 2004.4516782485182,
+        "decode_gemm_flops": 231986216042496,
+        "timing": {
+          "prefill_time": 0.6884783193302986,
+          "decode_time": 1.5325887041010144,
+          "total_inference_time": 2.221067023431313,
+          "time_to_first_token": 0.7835459679910681,
+          "kv_cache_prefill_store_bytes": 1610612736.0,
+          "kv_cache_decode_store_bytes": 402653184.0,
+          "kv_cache_decode_fetch_bytes": 143948513280.0,
+          "decode_tokens_per_s": {
+            "start": 84.15060341448485,
+            "midpoint": 83.4770381594513,
+            "end": 82.89645231919134,
+            "midpoint_step": 64,
+            "overall": 83.5188199270216
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 231986216042496,
+            "aggregate_decode_tokens_per_s": 2004.4516782485184,
+            "peak_memory_gib_per_gpu": 19.392578125,
+            "final_kv_cache_bytes": 2013265920.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 19.392578125,
+          "decode_peak": 16.877899169921875,
+          "maximum_peak": 19.392578125,
+          "capacity": 80.0,
+          "headroom": 60.607421875
+        }
+      }
+    },
+    {
+      "batch": 32,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b32-s512-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 2129.2573626525777,
+        "decode_gemm_flops": 62716186198016,
+        "timing": {
+          "prefill_time": 0.9133781610839992,
+          "decode_time": 1.923675395865393,
+          "total_inference_time": 2.837053556949392,
+          "time_to_first_token": 0.9282732717531197,
+          "kv_cache_prefill_store_bytes": 2147483648.0,
+          "kv_cache_decode_store_bytes": 536870912.0,
+          "kv_cache_decode_fetch_bytes": 309237645312.0,
+          "decode_tokens_per_s": {
+            "start": 67.13612420974697,
+            "midpoint": 66.52994185443077,
+            "end": 65.94382831110106,
+            "midpoint_step": 64,
+            "overall": 66.53929258289305
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 20.87109375,
+          "decode_peak": 17.464675903320312,
+          "maximum_peak": 20.87109375,
+          "capacity": 80.0,
+          "headroom": 59.12890625
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b32-s512-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 2033.638088395023,
+        "decode_gemm_flops": 309314954723328,
+        "timing": {
+          "prefill_time": 0.9133781610839992,
+          "decode_time": 2.014124353479543,
+          "total_inference_time": 2.9275025145635425,
+          "time_to_first_token": 1.0383020727157455,
+          "kv_cache_prefill_store_bytes": 2147483648.0,
+          "kv_cache_decode_store_bytes": 536870912.0,
+          "kv_cache_decode_fetch_bytes": 191931351040.0,
+          "decode_tokens_per_s": {
+            "start": 64.03898097253465,
+            "midpoint": 63.518934964163975,
+            "end": 63.0707744686655,
+            "midpoint_step": 64,
+            "overall": 63.55119026234447
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 309314954723328,
+            "aggregate_decode_tokens_per_s": 2033.638088395023,
+            "peak_memory_gib_per_gpu": 20.87109375,
+            "final_kv_cache_bytes": 2684354560.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 20.87109375,
+          "decode_peak": 17.5181884765625,
+          "maximum_peak": 20.87109375,
+          "capacity": 80.0,
+          "headroom": 59.12890625
+        }
+      }
+    },
+    {
+      "batch": 48,
+      "prompt_tokens": 512,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b48-s512-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 2902.5565985409366,
+        "decode_gemm_flops": 94074279297024,
+        "timing": {
+          "prefill_time": 1.369834469427839,
+          "decode_time": 2.1167545890710553,
+          "total_inference_time": 3.486589058498894,
+          "time_to_first_token": 1.3861712096133398,
+          "kv_cache_prefill_store_bytes": 3221225472.0,
+          "kv_cache_decode_store_bytes": 805306368.0,
+          "kv_cache_decode_fetch_bytes": 463856467968.0,
+          "decode_tokens_per_s": {
+            "start": 61.21172208440476,
+            "midpoint": 60.45834570834392,
+            "end": 59.73463633187259,
+            "midpoint_step": 64,
+            "overall": 60.469929136269506
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 23.828125,
+          "decode_peak": 18.71849822998047,
+          "maximum_peak": 23.828125,
+          "capacity": 80.0,
+          "headroom": 56.171875
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b48-s512-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 2407.6831284507107,
+        "decode_gemm_flops": 463972432084992,
+        "timing": {
+          "prefill_time": 1.369834469427839,
+          "decode_time": 2.5518308150265288,
+          "total_inference_time": 3.9216652844543676,
+          "time_to_first_token": 1.5278856046759095,
+          "kv_cache_prefill_store_bytes": 3221225472.0,
+          "kv_cache_decode_store_bytes": 805306368.0,
+          "kv_cache_decode_fetch_bytes": 287897026560.0,
+          "decode_tokens_per_s": {
+            "start": 50.616529817666496,
+            "midpoint": 50.1299267487749,
+            "end": 49.71175983551134,
+            "midpoint_step": 64,
+            "overall": 50.16006517605648
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 463972432084992,
+            "aggregate_decode_tokens_per_s": 2407.6831284507107,
+            "peak_memory_gib_per_gpu": 23.828125,
+            "final_kv_cache_bytes": 4026531840.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 23.828125,
+          "decode_peak": 18.79876708984375,
+          "maximum_peak": 23.828125,
+          "capacity": 80.0,
+          "headroom": 56.171875
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "prompt_tokens": 2048,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b1-s2048-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 81.91406758999872,
+        "decode_gemm_flops": 2062960033792,
+        "timing": {
+          "prefill_time": 0.13273185268541915,
+          "decode_time": 1.5626131599357682,
+          "total_inference_time": 1.6953450126211873,
+          "time_to_first_token": 0.14493559289238364,
+          "kv_cache_prefill_store_bytes": 268435456.0,
+          "kv_cache_decode_store_bytes": 16777216.0,
+          "kv_cache_decode_fetch_bytes": 35433480192.0,
+          "decode_tokens_per_s": {
+            "start": 81.94209177194006,
+            "midpoint": 81.91362468071847,
+            "end": 81.88562169925102,
+            "midpoint_step": 64,
+            "overall": 81.91406758999872
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 15.6962890625,
+          "decode_peak": 15.22289514541626,
+          "maximum_peak": 15.6962890625,
+          "capacity": 80.0,
+          "headroom": 64.3037109375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b1-s2048-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 131.0833647611842,
+        "decode_gemm_flops": 10181488410624,
+        "timing": {
+          "prefill_time": 0.13273185268541915,
+          "decode_time": 0.9764778332719664,
+          "total_inference_time": 1.1092096859573854,
+          "time_to_first_token": 0.19373175287551941,
+          "kv_cache_prefill_store_bytes": 268435456.0,
+          "kv_cache_decode_store_bytes": 16777216.0,
+          "kv_cache_decode_fetch_bytes": 22103982080.0,
+          "decode_tokens_per_s": {
+            "start": 131.1477555712186,
+            "midpoint": 131.07907428858695,
+            "end": 131.0190371492077,
+            "midpoint_step": 64,
+            "overall": 131.0833647611842
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 10181488410624,
+            "aggregate_decode_tokens_per_s": 131.0833647611842,
+            "peak_memory_gib_per_gpu": 15.6962890625,
+            "final_kv_cache_bytes": 285212672.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 15.6962890625,
+          "decode_peak": 15.224567413330078,
+          "maximum_peak": 15.6962890625,
+          "capacity": 80.0,
+          "headroom": 64.3037109375
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "prompt_tokens": 8192,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b1-s8192-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 79.27031852331764,
+        "decode_gemm_flops": 2475276894208,
+        "timing": {
+          "prefill_time": 0.6720356104101046,
+          "decode_time": 1.614727963561145,
+          "total_inference_time": 2.2867635739712497,
+          "time_to_first_token": 0.6846464975203924,
+          "kv_cache_prefill_store_bytes": 1073741824.0,
+          "kv_cache_decode_store_bytes": 16777216.0,
+          "kv_cache_decode_fetch_bytes": 138512695296.0,
+          "decode_tokens_per_s": {
+            "start": 79.29656266482762,
+            "midpoint": 79.26990374210382,
+            "end": 79.24367886639355,
+            "midpoint_step": 64,
+            "overall": 79.27031852331764
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 17.9140625,
+          "decode_peak": 15.97289514541626,
+          "maximum_peak": 17.9140625,
+          "capacity": 80.0,
+          "headroom": 62.0859375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b1-s8192-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 124.80846180907932,
+        "decode_gemm_flops": 12243072712704,
+        "timing": {
+          "prefill_time": 0.6720356104101046,
+          "decode_time": 1.0255714888610903,
+          "total_inference_time": 1.697607099271195,
+          "time_to_first_token": 0.7361038640745251,
+          "kv_cache_prefill_store_bytes": 1073741824.0,
+          "kv_cache_decode_store_bytes": 16777216.0,
+          "kv_cache_decode_fetch_bytes": 86528491520.0,
+          "decode_tokens_per_s": {
+            "start": 124.86683407827464,
+            "midpoint": 124.80457226486051,
+            "end": 124.75014408967293,
+            "midpoint_step": 64,
+            "overall": 124.80846180907932
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 12243072712704,
+            "aggregate_decode_tokens_per_s": 124.80846180907932,
+            "peak_memory_gib_per_gpu": 17.9140625,
+            "final_kv_cache_bytes": 1090519040.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 17.9140625,
+          "decode_peak": 15.9766845703125,
+          "maximum_peak": 17.9140625,
+          "capacity": 80.0,
+          "headroom": 62.0859375
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "prompt_tokens": 2048,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b16-s2048-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 1056.184357535409,
+        "decode_gemm_flops": 33007360540672,
+        "timing": {
+          "prefill_time": 1.9899815250007395,
+          "decode_time": 1.9390554171612413,
+          "total_inference_time": 3.929036942161981,
+          "time_to_first_token": 2.005063593766773,
+          "kv_cache_prefill_store_bytes": 4294967296.0,
+          "kv_cache_decode_store_bytes": 268435456.0,
+          "kv_cache_decode_fetch_bytes": 566935683072.0,
+          "decode_tokens_per_s": {
+            "start": 66.30390137539541,
+            "midpoint": 66.00692052893284,
+            "end": 65.71716697872886,
+            "midpoint_step": 64,
+            "overall": 66.01152234596306
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 26.78515625,
+          "decode_peak": 19.210853576660156,
+          "maximum_peak": 26.78515625,
+          "capacity": 80.0,
+          "headroom": 53.21484375
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b16-s2048-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 1373.8289825332201,
+        "decode_gemm_flops": 162903814569984,
+        "timing": {
+          "prefill_time": 1.9899815250007395,
+          "decode_time": 1.490724119259493,
+          "total_inference_time": 3.4807056442602327,
+          "time_to_first_token": 2.0826723522240953,
+          "kv_cache_prefill_store_bytes": 4294967296.0,
+          "kv_cache_decode_store_bytes": 268435456.0,
+          "kv_cache_decode_fetch_bytes": 353663713280.0,
+          "decode_tokens_per_s": {
+            "start": 86.3084324484721,
+            "midpoint": 85.83486579581265,
+            "end": 85.42473763486869,
+            "midpoint_step": 64,
+            "overall": 85.86431140832626
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 162903814569984,
+            "aggregate_decode_tokens_per_s": 1373.8289825332201,
+            "peak_memory_gib_per_gpu": 26.78515625,
+            "final_kv_cache_bytes": 4563402752.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 26.78515625,
+          "decode_peak": 19.23760986328125,
+          "maximum_peak": 26.78515625,
+          "capacity": 80.0,
+          "headroom": 53.21484375
+        }
+      }
+    },
+    {
+      "batch": 16,
+      "prompt_tokens": 8192,
+      "output_tokens": 128,
+      "ar": {
+        "directory": "cases/b16-s8192-o128/ar",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 128,
+        "aggregate_decode_tokens_per_s": 738.578998665373,
+        "decode_gemm_flops": 39604430307328,
+        "timing": {
+          "prefill_time": 10.64431706099135,
+          "decode_time": 2.7728922751672833,
+          "total_inference_time": 13.417209336158633,
+          "time_to_first_token": 10.665913480210556,
+          "kv_cache_prefill_store_bytes": 17179869184.0,
+          "kv_cache_decode_store_bytes": 268435456.0,
+          "kv_cache_decode_fetch_bytes": 2216203124736.0,
+          "decode_tokens_per_s": {
+            "start": 46.30397242477639,
+            "midpoint": 46.15893705193184,
+            "end": 46.017052517909455,
+            "midpoint_step": 64,
+            "overall": 46.16118741658581
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 62.26953125,
+          "decode_peak": 31.210853576660156,
+          "maximum_peak": 62.26953125,
+          "capacity": 80.0,
+          "headroom": 17.73046875
+        }
+      },
+      "diffusion": {
+        "directory": "cases/b16-s8192-o128/diffusion",
+        "backend": "analytical",
+        "prefill_calls": 1,
+        "decode_calls": 80,
+        "aggregate_decode_tokens_per_s": 899.7362525903061,
+        "decode_gemm_flops": 195889163403264,
+        "timing": {
+          "prefill_time": 10.64431706099135,
+          "decode_time": 2.276222608685475,
+          "total_inference_time": 12.920539669676824,
+          "time_to_first_token": 10.786101543803829,
+          "kv_cache_prefill_store_bytes": 17179869184.0,
+          "kv_cache_decode_store_bytes": 268435456.0,
+          "kv_cache_decode_fetch_bytes": 1384455864320.0,
+          "decode_tokens_per_s": {
+            "start": 56.42366386863775,
+            "midpoint": 56.220884805887444,
+            "end": 56.04464500098147,
+            "midpoint_step": 64,
+            "overall": 56.23351578689413
+          },
+          "block_diffusion": {
+            "block_size": 8,
+            "refine_rounds": 4,
+            "separate_commit_pass": true,
+            "block_count": 16,
+            "prefill_calls": 1,
+            "decode_calls": 80,
+            "decode_gemm_flops": 195889163403264,
+            "aggregate_decode_tokens_per_s": 899.7362525903061,
+            "peak_memory_gib_per_gpu": 62.26953125,
+            "final_kv_cache_bytes": 17448304640.0
+          }
+        },
+        "memory_gib_per_gpu": {
+          "prefill_peak": 62.26953125,
+          "decode_peak": 31.271484375,
+          "maximum_peak": 62.26953125,
+          "capacity": 80.0,
+          "headroom": 17.73046875
+        }
+      }
+    }
+  ],
+  "studies": {
+    "fixed": [
+      "b1-s512-o128",
+      "b1-s512-o256",
+      "b16-s512-o128",
+      "b16-s512-o256",
+      "b64-s512-o128",
+      "b64-s512-o256"
+    ],
+    "batch_crossover": [
+      "b1-s512-o128",
+      "b16-s512-o128",
+      "b24-s512-o128",
+      "b32-s512-o128",
+      "b48-s512-o128",
+      "b64-s512-o128"
+    ],
+    "prompt_length": [
+      "b1-s512-o128",
+      "b1-s2048-o128",
+      "b1-s8192-o128",
+      "b16-s512-o128",
+      "b16-s2048-o128",
+      "b16-s8192-o128"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-# RAPID-LLM (course branch)
+# RAPID-LLM Project 3 Block Diffusion
 
 RAPID-LLM estimates how long a large language model takes to run on given hardware, and how much
 GPU memory it needs. It does not run the model. It turns the model shape (layers, hidden size,
@@ -6,23 +6,131 @@ heads, experts) into matrix multiplications and other operations, prices each on
 compute rate and memory bandwidth, adds communication time when several GPUs work together, and
 adds everything up.
 
-This course branch runs on the analytical backend. This file covers setup, running a config and
-how RAPID-LLM prices a decode step. For the course projects, read
-[COURSE_README.md](COURSE_README.md): the helpers we added and where to start in the code.
+Project 3 compares block diffusion with autoregressive (AR) decoding for BF16 Llama-3.1-8B
+on one modeled A100 80 GB. The evaluation uses the CPU-based analytical backend and the
+checked-in model shapes, so it needs no GPU, model weights, or external benchmark data.
+[Project report](project_report.md) · [Course simulator guide](COURSE_README.md)
 
 ## Setup (Python 3.12)
 
+Clone the submission fork and run setup and reproduction from the repository root.
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt pytest
-pytest -q                           # should pass
+git clone https://github.com/Charles-BZ/Rapid-LLM.git
+cd Rapid-LLM
 ```
+
+The default branch is `project3-block-diffusion`. The Python dependencies are pinned
+in [`requirements.txt`](requirements.txt). Pytest is for the optional test suite.
+
+On macOS or Linux, create and activate a virtual environment.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt pytest
+```
+
+On Windows PowerShell, use the virtual environment's interpreter directly.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt pytest
+```
+
+## Reproduce the Project 3 evaluation
+
+The archived results cover the fixed pairs, batch crossover, and prompt sweep from
+run `20261129T022758613187Z`. The block-size and refinement results come from
+run `20261201T020221960082Z`. Both archives link their figures and tables.
+[Fixed, batch, and prompt results](docs/case_studies/summary.md) · [Block-size and refinement results](docs/case_studies/schedule/summary.md) · [Published-data comparisons](docs/case_studies/published/tables.md)
+
+After setup, run this command from the repository root.
+
+```bash
+python reproduce.py
+```
+
+On Windows PowerShell, use UTF-8 for simulator reports.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 reproduce.py
+```
+
+The runner reads the checked-in course [A100 hardware YAML](configs/hardware-config/course_project/a100_80GB_1gpu.yaml)
+and [AR](configs/model-config/course_project/Llama3.1-8B_inf.yaml) and
+[block diffusion](configs/model-config/course_project/Llama3.1-8B_block_diffusion.yaml) model YAMLs.
+It generates and saves the per-workload model YAMLs. All diffusion schedules use a separate
+KV-commit pass. The first three studies keep block size 8 and four refinements. The published
+reference values are included in [the comparison script](compare_published.py).
+
+| Study | Batch | Prompt tokens | Output tokens |
+| --- | --- | --- | --- |
+| Required fixed matrix | 1, 16, 64 | 512 | 128, 256 |
+| Batch crossover | 1, 16, 24, 32, 48, 64 | 512 | 128 |
+| Prompt-length sweep | 1, 16 | 512, 2,048, 8,192 | 128 |
+| Block size and refinement sweep | 1, 8, 16, 24, 32, 48, 64 | 512 | 128 |
+
+The last study runs all nine `(b,R)` pairs with `b ∈ {4,8,16,32}`, `R ∈ {2,4,8}`,
+and `R<b`. The suite reuses one AR run per workload and the overlapping `(8,4)`
+runs, for 84 course simulations before the 16 published-data comparisons.
+The full run can take several minutes. Add `--jobs 6` to the full command to price the
+schedule sweep with six worker processes. Use `--fixed-only` for the six required pairs or
+`--schedule-only` for the schedule sweep by itself.
+
+The script prints the path to its new timestamped directory under `output/project3_evaluation/`.
+Open `summary.md` for paired tables and `results.json` for full-precision modeled results.
+The `studies` mapping identifies the workloads for the original three studies.
+The `schedule_sweep` object contains the nine schedules, the matched AR and diffusion
+records for each batch, and the observed crossover brackets.
+In each run's JSON record, `aggregate_decode_tokens_per_s` is the batch rate and
+`timing.decode_tokens_per_s.overall` is the per-sequence rate.
+Each mode's `decode_gemm_flops` records its exact batch total as an integer. The summary
+tables show the paired totals in TFLOP (10^12 operations) and the diffusion-to-AR ratio.
+The work count covers the transformer and vocabulary GEMMs during decode. The AR count
+includes every sequence's vocabulary projection row and sums over every decode step.
+Each case directory under `cases/b<B>-s<S>-o<O>/` has its own `model.yaml`, `simulator.log`,
+and `output/LLM/memory-summary/memory_capacity_comparison.txt`. The mode directories are
+`ar`, `diffusion` for the original studies, and `diffusion-b<BLOCK>-r<R>` for schedule variations.
+The copied hardware input is `hardware.yaml` at the run root. Use `--output-dir PATH` to
+choose a different parent directory.
+
+Use these files in the timestamped run directory for the presentation.
+
+| Presentation result | Reproduced output |
+| --- | --- |
+| Six required pairs with prefill, decode and total latency, forward calls, throughput, peak memory, and decode GEMM work | `summary.md` under **Fixed evaluation**, with full precision in `results.json` |
+| Batch crossover and aggregate decode throughput for block size 8 with four refinements | `plots/batch_crossover.png` and **Batch crossover** in `summary.md` |
+| Prompt-length effects on decode and total speedup and memory | `plots/prompt_length.png` and **Prompt-length sweep** in `summary.md` |
+| Block size and refinement trade-offs in latency, throughput, and peak memory, plus each schedule's AR crossover | `plots/schedule_metrics.png`, `plots/schedule_crossovers.png`, and **Block size and refinement sweep** in `summary.md` |
+| Published AR timing and memory comparisons, diffusion refinement throughput, and the observed diffusion capacity limit | `published/published_comparisons.png`, `published/tables.md`, and `published/results.json` |
+
+The tables mark runs that exceed modeled capacity. Crossover brackets use consecutive
+sampled batches that fit in both modes. The published `results.json` includes source values,
+individual AR step timings, and simulated metrics. To regenerate just the published-data
+comparisons, run `python -X utf8 compare_published.py`. It writes a timestamped directory under
+`output/published_comparisons/`.
+
+Run `python -X utf8 -m pytest -q` for the optional unit tests. Use
+`.\.venv\Scripts\python.exe` in place of `python` if you followed the Windows setup.
+
+To check stock AR against its frozen reference, run `python -X utf8 baselines/check_project3_ar.py`.
+The checker covers six fixed AR workloads and the original AR smoke case.
+
+For one block-diffusion run, use the example model YAML.
+
+```bash
+python -X utf8 run_perf.py --hardware_config configs/hardware-config/course_project/a100_80GB_1gpu.yaml --model_config configs/model-config/course_project/Llama3.1-8B_block_diffusion.yaml
+```
+
+This example uses batch 1, a 512-token prompt, and 128 output tokens. Direct `run_perf.py` calls
+recreate `output/LLM/` in the working directory. Use the one-shot script to archive separate
+outputs for the fixed workloads.
 
 ## Running one config
 
 ```bash
-python run_perf.py --hardware_config configs/hardware-config/course_project/a100_80GB_1gpu.yaml \
+python -X utf8 run_perf.py --hardware_config configs/hardware-config/course_project/a100_80GB_1gpu.yaml \
                    --model_config configs/model-config/course_project/Llama3.1-8B_inf.yaml
 ```
 
@@ -56,7 +164,8 @@ Put all your settings in the model config. The hardware configs are shared: do n
 |---|---|
 | `course_project/qwen3_30b_a3b_inf.yaml` | Qwen3-30B-A3B, mixture of experts (Project 1) |
 | `course_project/gemma_3_4b_inf.yaml` | Gemma 3 4B text model with sliding window (Project 2) |
-| `course_project/Llama3.1-8B_inf.yaml` | Llama-3.1-8B, dense (Project 3) |
+| `course_project/Llama3.1-8B_inf.yaml` | Llama-3.1-8B, dense AR baseline (Project 3) |
+| `course_project/Llama3.1-8B_block_diffusion.yaml` | Llama-3.1-8B, opt-in block diffusion (Project 3) |
 | `course_project/mimo_7b_inf.yaml` | MiMo-7B base model, dense (Project 4) |
 | `Llama3.1-70B_inf.yaml`, `Llama3.1-405B_inf.yaml` | larger dense Llama models |
 | `DeepSeekV3_inf.yaml`, `GLM4.7_358B_inf.yaml` | large mixture-of-experts models |
@@ -77,9 +186,10 @@ latencies are in seconds.
 
 In the model YAML, under `model_param`: `global_batch_size` is the number of sequences served
 together (B), `decode_len` the decode (output) tokens per sequence, and `seq_len` the prefill plus
-decode tokens; to change only the output length, change both by the same amount. Under
-`inference_param`, `sample_every: -1` (the default) prices only the first and last decode step;
-`sample_every: N` also prices every Nth step.
+decode tokens. To change only the output length, change both by the same amount.
+For AR, `inference_param.sample_every: -1` prices the first and last decode steps by default.
+Use `sample_every: N` with `N > 1` to price intermediate steps at interval `N`.
+Use `N=1` to price every step, including the first and last exactly once.
 
 Your own inputs (link bandwidth and latency, window size, block size, number of guesses, and so
 on) go in a `project_param:` block in the model YAML; see H1 in [COURSE_README.md](COURSE_README.md).
@@ -105,6 +215,12 @@ on) go in a `project_param:` block in the model YAML; see H1 in [COURSE_README.m
 6. `_integrate_decode_samples` joins the sampled steps with straight lines (trapezoid rule) to
    get the total decode time.
 
-Peak memory: `calc_time` calls `MemoryEstimator.build_memory_data` (memory_estimation.py) for
+Block diffusion follows the same operator timing and graph execution path. It prices all active
+positions against the committed prefix plus the current block and sums the cost of every block.
+In the fixed evaluation, each block runs `R` refinement passes and one KV-save pass. The
+modeled first output arrives after the first block and its commit. See
+[the implemented configuration](PROJECT_SPEC.md#implemented-configuration).
+
+Peak memory comes from `calc_time`, which calls `MemoryEstimator.build_memory_data` (memory_estimation.py) for
 weights, KV cache and activations, then `simulate_peak`, which replays the layer graph
 (simulate_train_graph.py). Going over the GPU's memory prints a warning; it does not stop the run.
